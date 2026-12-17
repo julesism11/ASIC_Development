@@ -62,6 +62,74 @@ report_check_types \
     -violators \
     > $report_dir/post_synth_drv.rpt
 
+# 9. Clock properties
+report_clock_properties [all_clocks] \
+    > $report_dir/post_synth_clock.rpt
+
+#10. Design area
+tee -file $report_dir/post_synth_area.rpt {
+    report_design_area
+    }
+
+#11. Power Report
+set_power_activity -input -activity 0.1 -duty 0.5
+report_power \
+    > $report_dir/post_synth_power.rpt
+
+
+
+# 13. Detailed standard cell distribution
+
+set block [ord::get_db_block]
+set dbu [$block getDbUnitsPerMicron]
+
+set total_area 0.0
+set total_count 0
+
+array set cell_count {}
+array set cell_area {}
+
+foreach inst [$block getInsts] {
+    set master [$inst getMaster]
+    set name [$master getName]
+
+    set width  [expr {double([$master getWidth]) / $dbu}]
+    set height [expr {double([$master getHeight]) / $dbu}]
+    set area   [expr {$width * $height}]
+
+    incr cell_count($name)
+
+    if {![info exists cell_area($name)]} {
+        set cell_area($name) 0.0
+    }
+
+    set cell_area($name) \
+        [expr {$cell_area($name) + $area}]
+
+    incr total_count
+    set total_area [expr {$total_area + $area}]
+}
+
+set fp [open $report_dir/post_synth_cell_area.rpt w]
+
+puts $fp [format "%-45s %8s %15s" \
+    "Cell Type" "Count" "Area (um2)"]
+
+puts $fp [string repeat "-" 72]
+
+foreach name [lsort [array names cell_count]] {
+    puts $fp [format "%-45s %8d %15.3f" \
+        $name $cell_count($name) $cell_area($name)]
+}
+
+puts $fp [string repeat "-" 72]
+
+puts $fp [format "%-45s %8d %15.3f" \
+    "TOTAL" $total_count $total_area]
+
+close $fp
+
+
 puts "Post-synthesis STA completed."
 
 exit
