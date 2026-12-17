@@ -101,7 +101,9 @@ jobs:
                 synth
 
               echo "===== Synthesis completed ====="
-            ' 2>&1 | tee build/synthesis.log
+              echo "===== Running post-synthesis STA ====="
+              openroad -exit /project/scripts/signoff/post_synth_sta.tcl
+              ' 2>&1 | tee build/synthesis.log
 
       # 10. Display generated files
       - name: List synthesis outputs
