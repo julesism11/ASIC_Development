@@ -129,7 +129,26 @@ puts $fp [format "%-45s %8d %15.3f" \
 
 close $fp
 
-
 puts "Post-synthesis STA completed."
+
+
+# =====================================================
+# Automatic clock period sweep
+# =====================================================
+
+source /project/scripts/signoff/clock_period_sweep.tcl
+
+clock_period_sweep \
+    clk \
+    10.000 \
+    0.100 \
+    0.500 \
+    $report_dir
+
+# Restore original timing constraints
+read_sdc /project/constraints/counter.sdc
+
+puts "Clock sweep analysis completed."
+
 
 exit
